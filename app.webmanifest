@@ -1,0 +1,1 @@
+{"name":"ENTRENCHED","short_name":"ENTRENCHED","display":"fullscreen","display_override":["fullscreen","standalone"],"orientation":"any","background_color":"#17110c","theme_color":"#17110c","start_url":"./index.html","icons":[{"src":"icon-180.png","sizes":"180x180","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
