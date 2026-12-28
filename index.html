@@ -1510,8 +1510,8 @@ function mkSquad(side,kind,n,x,lane,line){const q={side,kind,id:G.num[side]++,x,
  for(let i=0;i<n;i++){const z=q.z+(i-(n-1)/2)*6.4+R(2),px=x+R(8);const m={side,q,i,x:px,z,jx:R(10),mg:kind==='lewis'&&i===0,cd:rnd(.3,2),st:'ready',t:0,ammo:side?5:10,sup:0,flash:0,mv:0,lk:Math.random()*6|0,mask:0,gas:0,anim:rnd(0,4),face:SIDE[side].dir,near:null,up:0,burst:0};q.men.push(m);men.push(m)}
  squads.push(q);return q}
 function newGame(diff){buildWorld();men=[];squads=[];bullets=[];corpses=[];shells=[];bombs=[];gas=[];marks=[];rings=[];duels=[];nests=[];lens=[];stun=0;screens=[];aid=[];tanks=[];tshots=[];burners=[];tankSel=null;built=-1;debris=[];parts=[];flares=[];farFlash=[];
- G={wk:freshWorks(),own:[0,0,0,1,1,1],got:[[1,1,1,0,0,0],[0,0,0,1,1,1]],cash:[100,160],num:[0,0],diff,time:0,cool:[{arty:20,gas:55,smoke:15,tank:150},{arty:70,gas:120,smoke:130,tank:0}],dug:[0,0,0,0,0,0],take:[0,0,0,0,0,0],check:0,over:0,endT:0,tankAt:[230,140,110][diff],lost:[0,0],saved:[0,0],ai:2,open:1,push:[150,150,115][diff],contact:0};
- for(const side of [0,1])for(const l of [0,2,5,7]){const line=side?3:2,q=mkSquad(side,'rifle',SQ,side?TX[5]+rnd(60,120):TX[0]-rnd(60,120),l,line);q.x=TX[line];q.order='move';q.moving=1;q.march=1}
+ G={wk:freshWorks(),own:[0,0,0,1,1,1],got:[[1,1,1,0,0,0],[0,0,0,1,1,1]],cash:[100,160],num:[0,0],diff,time:0,cool:[{arty:20,gas:55,smoke:15,tank:150},{arty:70,gas:120,smoke:130,tank:0}],dug:[0,0,0,0,0,0],take:[0,0,0,0,0,0],check:0,over:0,endT:0,tankAt:[230,140,110][diff],warm:0,lost:[0,0],saved:[0,0],ai:2,open:1,push:[150,150,115][diff],contact:0};
+ for(const side of [0,1]){const late=[0,1,2,3].sort(()=>Math.random()-.5);[0,2,5,7].forEach((l,n5)=>{const line=side?3:2,q=mkSquad(side,'rifle',SQ,side?TX[5]+rnd(60,120):TX[0]-rnd(60,120),l,line);q.x=TX[line];q.order='move';q.moving=1;q.march=1;const lag=late[n5]*rnd(70,95);for(const m of q.men){m.x-=SIDE[side].dir*(lag+rnd(0,85));m.haste=rnd(.84,1.16)}})}
 
  // both armies begin with a gun and wire on their second line; the Germans have had longer to dig
  for(const [i,l] of [[1,['mg','wire']],[4,['mg','wire']],[5,diff?['mg']:[]],[3,diff>1?['mg','berm']:[]]])for(const k of l)putWork(i,k,1);parts=[];
@@ -1548,13 +1548,13 @@ function buy(side,kind,q){if(G.over)return'';
 const covered=m=>inTr(m)?1:inHole(m.x,m.z)?2:0;
 // (a gun crew comes up by the communication trench)
 function exposure(m){const c2=covered(m);if(m.raid)return m.raid.ph==='run'?.3:.22;if(c2!==1&&tanks.length&&!(m.y>0)&&tankCover(m))return .26;if(c2===1){const w=G.wk[Math.max(0,lineAt(m.x,m.z))],k=(raw(m)?2.1:1)*(w.berm&&!raw(m)?.5:1)*(m.q.nest?.6:1);return(m.up>0?.2:.035)*k}if(m.q.nest)return .1;const k=c2===2?.45:1;return(m.mv?.95:m.pin>0?.3:.55)*k}
-function acquire(m){if(G.open)return null;const f=m.q.focus;if(f){const o=nearest(m,f.men);if(o)return o}return nearest(m,men)}
+function acquire(m){const f=m.q.focus;if(f){const o=nearest(m,f.men);if(o)return o}return nearest(m,men)}
 function nearest(m,list){let best=null,bd=1e9;for(const o of list){if(o.side===m.side||o.dead||o.duel||o.med&&Math.random()<.8)continue;const d=Math.abs(o.x-m.x);if(d>(m.mg?640:590))continue;const fog=screens.length&&d>45?veil(m.x,m.z,o.x,o.z):0;if(fog>.35&&Math.random()<fog*.8)continue;const v=(d+Math.abs(o.z-m.z)*1.6)*(1+fog*2)*(1.3-exposure(o))*rnd(.6,1.4)*(o.med?2.6:1);if(v<bd){bd=v;best=o}}return best}
 // a spent case spins out of the breech and lies where it falls
 function eject(m){if(Math.abs(m.x-cam.x)>W/cam.s||cam.k<.8)return;const u=muzzle(m,m.mg?'aim':'work',m.mg?0:7,covered(m)===1?15:0);add('cs',m.x+u.bx+u.ux*(m.mg?7:6.4),u.by+u.uy*6+1,m.z-1,-m.face*rnd(6,30),rnd(38,72),-rnd(4,20),rnd(9,16),.62,0,{g:300,a:1});if(!m.mg)sCase(m.x,m.z)}
 const NESTP=.05;
 function shoot(m,o){const d=Math.abs(o.x-m.x),sky=wx.sky===3?.65:wx.tod===3?.75:wx.sky===2?.88:1;
- const nst=nestGun(m);let p=(nst?NESTP:m.mg?.042:.47)*grit(m)*exposure(o)*sky*clamp(1.25-d/880,.45,1)*(1-Math.min(.6,m.sup*.3))*(m.mask?.65:1)*(m.q.fresh>0?1.6:1)*(screens.length?1-.88*veil(m.x,m.z,o.x,o.z):1)*(m.side?[.75,1,1.2][G.diff]:1);
+ const nst=nestGun(m);let p=(nst?NESTP:m.mg?.042:.47)*grit(m)*exposure(o)*sky*clamp(1.25-d/880,.45,1)*(1-Math.min(.6,m.sup*.3))*(m.mask?.65:1)*(m.q.fresh>0?1.6:1)*(.3+.7*G.warm)*(screens.length?1-.88*veil(m.x,m.z,o.x,o.z):1)*(m.side?[.75,1,1.2][G.diff]:1);
  const hit=Math.random()<p,dir=o.x>m.x?1:-1,flat=covered(m)!==1&&(m.q.order==='cover'||m.pin>0||m.sup>.9||m.q.order==='open'),mz=gunMuzzle((m.face=dir,m),flat?'lie':m.mg?'aim':'recoil',flat?(m.mg?0:4):0,covered(m)===1?15:0),y0=mz.y,x0=m.x+mz.x,tx=hit?o.x:o.x+dir*(m.mg?rnd(-60,130):rnd(4,90)),tz=o.z+(hit?0:R(nst?56:m.mg?84:30)),ty=hit?(covered(o)===1?15:11):Math.random()<.5?0:rnd(16,40);
  bullets.push({x:x0,y:y0,z:m.z,sx:x0,sy:y0,sz:m.z,ex:tx,ey:ty,ez:tz,u:0,len:Math.hypot(tx-x0,tz-m.z)||1,side:m.side,o,hit,mg:m.mg,trace:m.mg&&Math.random()<.2,passed:0});
  blastDust(m,x0,y0,dir);m.flash=.09;jolt(m.x,m.z,m.mg?.34:.62,-dir);m.face=dir;m.up=Math.max(m.up,.8);if(m.mg)sGun(m.x,m.z,m.side);else sShot(m.x,m.z,0,m.side);
@@ -1706,8 +1706,8 @@ function manStep(m,dt){if(m.duel){m.anim+=dt;return}if(m.rise>0){m.rise-=dt;m.mv
  if(m.st==='fired'){if(m.t<=0){if(m.mg&&--m.burst>0){m.st='aim';m.t=0}else{m.st='bolt';m.t=m.mg?(nestGun(m)?rnd(.5,1.5):rnd(.9,2.5)):rnd(1.7,2.4);if(!m.mg)sBolt(m.x,m.z)}}return}
  if(m.st==='bolt'){if(!m.mg&&!m.ej&&m.stT>.42){m.ej=1;eject(m)}if(m.t<=0){if(m.mg&&(m.pan=(m.pan||0)+1)>(m.q.nest?11:5)){m.pan=0;m.st='reload';m.t=rnd(3.6,5)}else if(!m.mg&&m.ammo<=0){m.st='reload';m.t=rnd(3.4,4.6);m.ammo=m.side?5:10}else{m.st='ready';m.cd=m.q.fresh>0?0:(m.mg?rnd(.1,.9):rnd(.8,3.6))*(1+m.sup*.8)}}return}
  if(m.st==='reload'){if(m.t<=0)m.st='ready';return}
- if(!q.fire||q.order==='duck'||m.cd>0)return;if(m.sup>1.3){m.cd=.5;return}
- const o=acquire(m);if(!o){m.cd=.6;return}const rush=o.mv&&covered(o)!==1&&m.sup<.8;m.target=o;m.st='aim';m.face=o.x>m.x?1:-1;m.t=m.mg?.3:rush?rnd(.55,1.1):rnd(.9,2.2);if(m.mg)m.burst=(m.q.nest?rnd(9,22):Math.random()<.25?rnd(12,19):rnd(5,11))|0}
+ if(!q.fire||q.order==='duck'||m.cd>0)return;if(G.warm<1&&(m.mg&&G.warm<.42||Math.random()>.045+.955*G.warm*G.warm)){m.cd=rnd(.9,2.8);return}if(m.sup>1.3){m.cd=.5;return}
+ const o=acquire(m);if(!o){m.cd=.6;return}const rush=o.mv&&covered(o)!==1&&m.sup<.8;m.target=o;m.st='aim';m.face=o.x>m.x?1:-1;m.t=m.mg?.3:rush?rnd(.55,1.1):rnd(.9,2.2);if(m.mg)m.burst=G.warm<.75?rnd(2,6)|0:(m.q.nest?rnd(9,22):Math.random()<.25?rnd(12,19):rnd(5,11))|0}
 function bombStep(q){if(!q.want||q.bombs<=0||q.cool>0)return;let thrown=0;for(const m of q.men){if(thrown>=2)break;if(m.duel)continue;let best=null,bd=110;for(const o of men){if(o.side===m.side||o.dead)continue;const k=Math.hypot(o.x-m.x,o.z-m.z);if(k<bd&&k>24){bd=k;best=o}}
   if(best){const t=1+bd/160+rnd(0,.35);bombs.push({x0:m.x,z0:m.z,x:best.x+R(18),z:best.z+R(16),t,T:t,side:q.side});m.st='throw';m.t=.55;m.face=best.x>m.x?1:-1;thrown++}}
  if(thrown){q.bombs--;q.want=0;q.cool=4}}
@@ -1779,9 +1779,9 @@ function aiStep(dt){const hard=[.75,1,1.25][G.diff];if(G.behind&&G.time>G.behind
 const AINC=[.72,.85,1];
 // the more men you have in the field than they do, the faster German divisions are fed into this sector
 function press(){let a=0,b=0;for(const m of men)if(!m.med)m.side?b++:a++;a+=tanks.reduce((n,t)=>n+(alive(t)?(t.side?-8:8):0),0);return clamp((a+4)/(b+4),1,[1.35,2.1,2.6][G.diff])}
-function gameStep(dt){G.time+=dt;
+function gameStep(dt){G.time+=dt;if(G.warm<1&&G.time>7)G.warm=Math.min(1,G.warm+dt*(squads.some(q=>q.order==='charge'&&q.moving)?.3:shells.some(s=>!s.gas)?.07:1/58));
  // nobody fires until the lines are manned, or somebody forces it
- if(G.open){const q0=squads.filter(q=>q.march);if(!q0.some(q=>q.moving)||G.time>40||squads.some(q=>q.order==='charge')){G.open=0;cam.ride=0;for(const q of squads){q.march=0;for(const m of q.men)m.cd=rnd(.4,3)}say('Both lines are manned',2.2)}
+ if(G.open){const q0=squads.filter(q=>q.march);if(!q0.some(q=>q.moving)||G.time>50||squads.some(q=>q.order==='charge')){G.open=0;cam.ride=0;for(const q of squads){q.march=0;for(const m of q.men)m.cd=rnd(.4,3)}say('Both lines are manned',2.2)}
   else if(cam.ride){const q=q0.filter(q=>!q.side)[1]||q0[0];cam.tx=clamp(where(q).x+45,cam.tx,TX[2]+50)}}G.noteT-=dt;for(const c2 of G.cool)for(const k in c2)c2[k]=Math.max(0,c2[k]-dt);
  if(!G.over){G.cash[0]=Math.min(600,G.cash[0]+income(0)*dt);G.cash[1]=Math.min(600,G.cash[1]+income(1)*AINC[G.diff]*Math.pow(G.press=press(),1.25)*dt)}
  for(const m of men)if(!m.dead)manStep(m,dt);worksStep(dt);duelStep(dt);bulletStep(dt);supportStep(dt);gasStep(dt);smokeStep(dt);tankStep(dt);men=men.filter(m=>!m.dead);
