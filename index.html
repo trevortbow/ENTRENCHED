@@ -79,6 +79,7 @@ body.turned{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden}
 .phone.rail #works{left:calc(max(5px,var(--sl)) + 104px);right:calc(max(5px,var(--sr)) + 126px);bottom:max(6px,var(--sb))}
 @media(max-width:430px){.phone:not(.rail) #wkL{grid-template-columns:repeat(3,1fr)}.phone:not(.rail) #wkL button{min-height:52px}}
 @media(max-height:345px),(max-width:345px){.rail #shop button{height:39px}}
+.tc{display:none}@media(pointer:coarse){.ms{display:none}.tc{display:inline}}
 #spacer{display:none}
 html.tall,html.tall body{height:auto;overflow:visible;touch-action:pan-y}html.tall #spacer{display:block;height:calc(100vh + 260px);width:1px}
 html.tall button,html.tall #panel{touch-action:none}
@@ -120,7 +121,7 @@ button.go{background:linear-gradient(#c98a2c,#8a5612);border-color:#ffe08a}
  <button class="big go" id="bGo">Stand to</button>
  <div class="opts"><button id="bWide2">Full screen / sideways</button><button id="bFix">Restart sound</button></div>
  <button class="big" id="bResume" hidden>Back to the fight</button>
- <p><b>Mouse:</b> left click a squad, or drag a box round several. Right click the ground to send them, or an enemy squad to attack it. Men run until they are winded, then walk. Double click to drive them on without a rest. Hold right and drag to look around.<br><b>Touch:</b> tap a squad, then the ground to send it, or an enemy squad to attack it. Double tap to keep them running when winded. Hold, then drag, to box several.<br>On touch, <b>drag</b> to look along the front, or touch the strip at the top. Pinch to zoom.<br><b>Supplies</b> build over time, with a bonus for each new trench you take. Spend them on reinforcements.<br><b>Dig in.</b> Click or tap a trench you hold, or its spade sign, to build machine gun nests, landmines, earth banks, barbed wire and field medics, who run out to the wounded and get some of them back up. The Germans build them too, and heavy shells break them.<br><b>Armour.</b> A tank rolls forward by itself and shrugs off bullets. Tap it to steer it. Mines cut its tracks, shells and other tanks kill it, and men will climb a stranded one and drop a bomb in. Every enemy killed earns £3.<br><b>Don't charge cold.</b> Shell them first, so their heads are down, then lay smoke across no man's land and go over behind it. It drifts and thins with the wind.</p>
+ <p><span class="ms"><b>Move:</b> left click a squad, right click where to go.<br><b>Look:</b> drag with the right button. Scroll to zoom.</span><span class="tc"><b>Move:</b> tap a squad, then tap where to go.<br><b>Look:</b> drag. Pinch to zoom.</span><br><b>Build:</b> tap the spade on a trench you hold.<br><b>Attack:</b> shell them, lay smoke, then charge.</p>
 </div></div>
 <div id="end" hidden><div><h1 id="endT"></h1><p id="endP"></p><button class="big go" id="bAgain">Fight again</button><button class="big" id="bEndMenu">Menu</button></div></div>
 <script>
