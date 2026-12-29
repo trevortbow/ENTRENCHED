@@ -1,0 +1,10 @@
+node_modules/
+android/app/build/
+android/build/
+android/.gradle/
+out/
+ios/App/App/public/
+android/app/src/main/assets/public/
+*.p8
+*.keystore
+*.jks
