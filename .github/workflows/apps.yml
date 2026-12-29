@@ -18,7 +18,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: entrenched-android, path: android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 14}
   iphone:
-    runs-on: macos-26
+    runs-on: macos-15
+    env: {DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
