@@ -16,7 +16,7 @@
 :root{color-scheme:dark;--st:0px;--sb:0px;--sl:0px;--sr:0px}
 #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
-html,body{margin:0;height:100%;overflow:hidden;background:#2c2019;touch-action:none;user-select:none;-webkit-user-select:none;font-family:"Silkscreen",monospace;color:#f2e8d2}
+html,body{margin:0;height:100%;overflow:hidden;background:#17110c;touch-action:none;user-select:none;-webkit-user-select:none;font-family:"Silkscreen",monospace;color:#f2e8d2}
 canvas#c{position:fixed;inset:0;display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
 #reel{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;background:#060505;display:none;pointer-events:none}.reeling #reel{display:block}.reeling #c{visibility:hidden}#reel::-webkit-media-controls,#reel::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
 button{font:400 9px "Silkscreen",monospace;color:#f2e8d2;border:1px solid #c9b48655;border-radius:3px;touch-action:manipulation;cursor:pointer;background:linear-gradient(#5a4d35,#3a3122);box-shadow:inset 0 1px 0 #fff2,0 3px 0 #15100a;padding:0 2px;min-width:0;line-height:1.35}
@@ -49,6 +49,8 @@ button small{display:block;font-size:8px;color:#ffd45a}
 .land #orders button,.land #shop button{height:38px}
 .land #note{top:106px}
 #tbtn{display:flex;gap:6px}
+/* Home Screen app on iPhone: reach the real bottom edge */
+html.short5{height:var(--full);min-height:var(--full);overflow:visible;background:#17110c}html.short5 body:not(.turned){position:absolute;left:0;top:0;width:100%;height:var(--full);transform:translateZ(0);overflow:hidden}
 body.turned{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden}
 #top{top:var(--st)}
 #note{margin-top:var(--st)}
@@ -2341,10 +2343,14 @@ for(const [k,id] of [['all','volA'],['fx','volF'],['vol','vol']]){const r=el(id)
 function tutUi(){for(const b of document.querySelectorAll('[data-tut]'))b.textContent='Tutorial first: '+(opt.tut?'On':'Off')}tutUi();for(const b of document.querySelectorAll('[data-tut]'))b.onclick=()=>{opt.tut^=1;keep();tutUi()};
 const set=(e,t)=>{if(e._t!==t){e._t=t;e.innerHTML=t}};
 // turned: the page itself lies on its side, for phones and apps that will not rotate
-let turned=0;const VW=()=>turned?innerHeight:innerWidth,VH=()=>turned?innerWidth:innerHeight,small=()=>Math.min(innerWidth,innerHeight)<520;
+let turned=0;
+// opened from the Home Screen, an iPhone says the page is shorter than the screen by the height of the status bar. Once seen, go by the screen itself
+const HOMEAPP=(/iP(hone|od)/.test(navigator.userAgent))&&(navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches);
+const short5=[0,0];function IH(){if(!HOMEAPP)return innerHeight;const up=innerHeight>innerWidth?1:0,full=up?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height),d=full-innerHeight;if(d>0&&d<=100&&innerWidth===(up?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height)))short5[up]=d;return short5[up]?Math.max(innerHeight,full):innerHeight}
+const VW=()=>turned?IH():innerWidth,VH=()=>turned?innerWidth:IH(),small=()=>Math.min(innerWidth,innerHeight)<520;
 // what the phone keeps for itself, turned with the game if the game is on its side
-let ST=0;function insets(){const c5=getComputedStyle(el('safe')),v=k=>parseFloat(c5['padding'+k])||0,[t,r,b,l]=[v('Top'),v('Right'),v('Bottom'),v('Left')],o=turned?[r,b,l,t]:[t,r,b,l];ST=o[0];['--st','--sr','--sb','--sl'].forEach((k,i)=>document.documentElement.style.setProperty(k,o[i]+'px'))}
-function layout(){if(turned&&innerWidth>innerHeight)turned=0;insets();const B2=document.body,wide=VW()>VH()*1.05;B2.classList.toggle('turned',!!turned);B2.style.width=turned?innerHeight+'px':'';B2.style.height=turned?innerWidth+'px':'';B2.style.transform=turned?`translateX(${innerWidth}px) rotate(90deg)`:'';B2.classList.toggle('land',wide);B2.classList.toggle('phone',small());B2.classList.toggle('rail',wide&&small());size();
+let ST=0;function insets(){const c5=getComputedStyle(el('safe')),v=k=>parseFloat(c5['padding'+k])||0;let [t,r,b,l]=[v('Top'),v('Right'),v('Bottom'),v('Left')];const up=innerHeight>innerWidth?1:0;if(!t&&up&&HOMEAPP)t=short5[1]||(Math.max(screen.width,screen.height)>=780?59:20);const o=turned?[r,b,l,t]:[t,r,b,l];ST=o[0];['--st','--sr','--sb','--sl'].forEach((k,i)=>document.documentElement.style.setProperty(k,o[i]+'px'))}
+function layout(){if(turned&&innerWidth>innerHeight)turned=0;const full5=IH(),B2=document.body;insets();document.documentElement.classList.toggle('short5',full5>innerHeight);document.documentElement.style.setProperty('--full',full5+'px');const wide=VW()>VH()*1.05;B2.classList.toggle('turned',!!turned);B2.style.width=turned?full5+'px':'';B2.style.height=turned?innerWidth+'px':'';B2.style.transform=turned?`translateX(${innerWidth}px) rotate(90deg)`:'';B2.classList.toggle('land',wide);B2.classList.toggle('phone',small());B2.classList.toggle('rail',wide&&small());size();
  if(wide&&small()){const k=DPR/P,on=state==='play',a=el('stat').offsetLeft+el('stat').offsetWidth+14,b=VW()-el('tbtn').offsetLeft+14;cam.top=((on?34:6)+ST)*k;cam.bot=0;MM.x=a*k;MM.w=W-(a+b)*k;MM.y0=(5+ST)*k;MM.h=26*k;return}
  MM.x=6;MM.w=0;MM.y0=0;MM.h=small()?30:40;const k=DPR/P,on=state==='play';cam.top=((on?52:10)+ST)*k;cam.bot=on?(el('panel').offsetHeight||170)*k:0}
 let page='main',from='main';function show(s){const live5=s==='play';page=s;state=live5?'play':'menu';openPick('');el('works').hidden=true;built=-1;for(const k of ['main','menu','set'])el(k).hidden=s!==k;el('end').hidden=true;el('panel').hidden=el('top').hidden=!live5;mode=null;aim=null;route=null;ptr.clear();layout();reelShow(!live5)}
@@ -2490,5 +2496,7 @@ function swipeCheck(){const want=IOS&&!APP&&!FRAMED&&!turned&&small()&&innerWidt
 addEventListener('scroll',()=>{if(scrollY>50){el('swipe').hidden=true;setTimeout(()=>{layout();reframe()},350)}});el('swipeX').onclick=()=>{swipeOff=1;el('swipe').hidden=true};
 addEventListener('resize',()=>{layout();swipeCheck();if(state==='menu')reelFit()});setTimeout(swipeCheck,300);addEventListener('orientationchange',()=>setTimeout(()=>{layout();reframe()},200));layout();newSky(opt);newGame(opt.diff);show('main');
 [[0,0],[1,0],[0,1],[1,1]].forEach(([s,b],i)=>setTimeout(()=>tankArt(s,b),500+i*250));
-let last=0;let trips=0;requestAnimationFrame(function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;try{if(state==='menu'){reelStep();sfxStep();ui();return}if(!paused&&state==='play')step(dt);else ease2(dt);ui();draw();tutDraw()}catch(e){/* one bad picture must never stop the game */g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';if(trips++<5)console.error(e);}});
+// the phone can settle its size and safe edges a moment after opening, without saying so
+let fitN=0,fitK='';function fitCheck(){if(++fitN%20)return;const c5=getComputedStyle(el('safe')),k=[innerWidth,innerHeight,IH(),c5.paddingTop,c5.paddingBottom,c5.paddingLeft,c5.paddingRight].join();if(k===fitK)return;const first=!fitK;fitK=k;if(short5[0]||short5[1])scrollTo(0,0);layout();if(state==='menu')reelFit();if(!first&&state==='play'){clampCam();camSet()}}
+let last=0;let trips=0;requestAnimationFrame(function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;fitCheck();try{if(state==='menu'){reelStep();sfxStep();ui();return}if(!paused&&state==='play')step(dt);else ease2(dt);ui();draw();tutDraw()}catch(e){/* one bad picture must never stop the game */g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';if(trips++<5)console.error(e);}});
 </script></body></html>
