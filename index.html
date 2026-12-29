@@ -281,10 +281,10 @@ const windX=()=>wx.dir*wx.w*(1+gust())*Math.cos(wx.ang),windZ=()=>wx.w*(1+gust()
 const ZD=660,SK=.16,ZK=.64,GH=Math.round(ZD*ZK),CUT=54,WL=1735;
 const cam={x:640,pan:0,k:1,tx:640,tk:1,s:1,gy:400,auto:0,top:0,bot:0};
 let YK=1;
-function camSet(){cam.s=cam.k*1.5;const vh=H-cam.top-cam.bot;YK=clamp(vh*.5/(GH*cam.s),1,1.4);const most=Math.max(0,GH*YK*cam.s+CUT*cam.s*.5+Math.min(vh*.5,W>H?260:230)-vh);cam.pan=clamp(cam.pan,0,most);cam.gy=Math.round(H-cam.bot-CUT*cam.s*(W>H?.3:.55)+cam.pan);cam.ox=R(shake*5)+kickX();cam.oy=R(shake*5)+kickY()}
+function camSet(){cam.s=cam.k*1.5;const vh=H-cam.top-cam.bot;YK=clamp(vh*.5/(GH*cam.s),1,1.4);const most=Math.max(0,(GH+HILL*.6)*YK*cam.s+CUT*cam.s*.5+Math.min(vh*.5,W>H?260:230)-vh);cam.pan=clamp(cam.pan,0,most);cam.gy=Math.round(H-cam.bot-CUT*cam.s*(W>H?.3:.55)+cam.pan);cam.ox=R(shake*5)+kickX();cam.oy=R(shake*5)+kickY()}
 const PR={x:0,y:0,s:1,d:1000};
 function proj(x,y,z){PR.x=W/2+(x-cam.x+(z-ZD/2)*SK)*cam.s+cam.ox;PR.y=cam.gy-((z*ZK+elev(x,z)*(y<40?1:y>160?0:1-(y-40)/120))*YK+y)*cam.s+cam.oy;PR.s=cam.s;return PR}
-function unproj(sx,sy){const Y=(cam.gy+cam.oy-sy)/(YK*cam.s),X=(sx-cam.ox-W/2)/cam.s+cam.x;let z=Y/ZK,x=X-(z-ZD/2)*SK;for(let i=0;i<6;i++){z=(Y-elev(x,z))/ZK;x=X-(z-ZD/2)*SK}return{x,z}}
+function unproj(sx,sy){const Y=(cam.gy+cam.oy-sy)/(YK*cam.s),X=(sx-cam.ox-W/2)/cam.s+cam.x;let a=-200,b=ZD+400;for(let i=0;i<13;i++){const m=(a+b)/2;if(m*ZK+elev(X-(m-ZD/2)*SK,m)<Y)a=m;else b=m}const z=(a+b)/2;return{x:X-(z-ZD/2)*SK,z}}
 
 // ----- particles in three dimensions, pushed about by wind, eddies, blasts, bullets and men -----
 let parts=[],blasts=[];const MAXP=matchMedia('(pointer:coarse)').matches?1300:2200;
@@ -669,25 +669,34 @@ function musicStep(t,si){heroLoad();const M=MU,h=M.heat,over=G&&G.over,hr=!over&
 // ===== where in Europe this is, what time of year, how the ground lies and how they dug it =====
 // a,b: dark and light earth. g: grass. ga: how much of it. cl,ch: clay and chalk. wet: standing water. amp: height of the hills. holes: how badly it is shelled
 const LANDS=[
- {k:'flanders',n:'Flanders',t:'Low, drowned clay in front of Ypres. Dig down and you strike water, so the walls are built up instead.',a:[56,48,39],b:[92,80,61],g:[80,84,52],ga:.7,cl:1,ch:0,wet:.12,amp:7,holes:1.25,pond:9,far:'flat',ridge:'village',wood:'stumps',trees:.8,bags:1,rev:[['bags','wattle','bags'],['concrete','timber','bags']],sh:['bay','zig','angle']},
- {k:'somme',n:'The Somme',t:'Rolling chalk downs, white spoil along every trench, and woods shot to splinters.',a:[66,54,40],b:[108,92,69],g:[84,84,52],ga:.8,cl:.4,ch:1.6,wet:-.03,amp:25,holes:1,pond:4,far:'rural',ridge:'village',wood:'stumps',trees:1,bags:.7,rev:[['wattle','timber','bags'],['plank','log','chalk']],sh:['bay','zig','wander','angle'],pop:1},
- {k:'arras',n:'Arras',t:'The edge of a ruined city. Brick, cellars and broken streets behind both lines. French ground first, then British.',a:[62,50,41],b:[104,86,68],g:[78,78,52],ga:.35,cl:.4,ch:.8,wet:0,amp:13,holes:.9,pond:3,far:'flat',ridge:'city',wood:'stumps',trees:.35,ruins:13,bags:.8,rev:[['timber','bags','iron'],['concrete','plank','concrete']],sh:['bay','step','angle']},
- {k:'loos',n:'Loos',t:'Coal country. Black soil, slag heaps and pit towers looking down on everything.',a:[45,42,40],b:[84,77,69],g:[72,74,52],ga:.35,cl:.2,ch:.7,wet:.02,amp:16,holes:.9,pond:4,far:'slag',ridge:'slag',wood:'stumps',trees:.4,ruins:7,bags:.7,rev:[['iron','timber','bags'],['plank','iron','concrete']],sh:['zig','step','bay']},
- {k:'cambrai',n:'Cambrai',t:'Firm, open downland, hardly shelled. Tank country, facing the wide trenches of the Hindenburg Line.',a:[74,63,45],b:[114,99,72],g:[88,92,54],ga:1.6,cl:.3,ch:.7,wet:-.1,amp:20,holes:.35,pond:1,far:'rural',ridge:'village',wood:'copse',trees:.4,bush:46,bags:.4,wide:1,rev:[['earth','timber','bags'],['plank','concrete','log']],sh:['long','bay','step']},
- {k:'vosges',n:'The Vosges',t:'Steep forest hills, the lines running up through the pines. The French held it for years, and American divisions learned the trade here.',a:[56,48,36],b:[96,83,61],g:[72,80,48],ga:1.1,cl:.2,ch:0,wet:-.02,amp:40,holes:.7,pond:2,far:'hills',ridge:'pines',wood:'pines',trees:.5,pines:58,rocks:46,bags:.4,rev:[['log','rock','log'],['log','concrete','rock']],sh:['wander','curve','zig']},
- {k:'italy',n:'Asiago, Italy',t:'A high plateau under the Alps, trenches cut out of limestone. Italians held it against Austria-Hungary, with British and French divisions beside them in 1918.',a:[84,81,70],b:[142,138,121],g:[92,98,60],ga:1,cl:0,ch:1.5,wet:-.1,amp:40,holes:.55,pond:1,far:'alps',ridge:'pines',wood:'pines',trees:.25,pines:38,rocks:110,bags:.5,rev:[['rock','rock','bags'],['rock','concrete','rock']],sh:['curve','angle','wander']},
- {k:'doiran',n:'Salonika front',t:'Bare, dry hills above Lake Doiran in Macedonia. An army of many nations faced the Bulgarians here, with some German units.',a:[104,84,56],b:[150,126,87],g:[126,117,68],ga:.9,cl:.7,ch:.5,wet:-.2,amp:38,holes:.45,pond:0,far:'dry',ridge:'dry',wood:'scrub',trees:.12,bush:90,rocks:80,bags:.7,rev:[['rock','earth','bags'],['rock','rock','earth']],sh:['curve','wander','step']},
- {k:'east',n:'The Eastern Front',t:'Birch woods, marsh and wooden villages. Russia against Germany and Austria-Hungary.',a:[60,50,37],b:[100,86,62],g:[84,86,50],ga:1.1,cl:.2,ch:0,wet:.06,amp:12,holes:.55,pond:5,far:'forest',ridge:'wood',wood:'birch',trees:.35,birch:64,pines:16,bags:.4,rev:[['log','wattle','earth'],['log','timber','log']],sh:['wander','long','zig']}];
+ {k:'flanders',n:'Flanders',t:'Low, drowned clay in front of Ypres. Dig down and you strike water, so the walls are built up instead.',a:[56,48,39],b:[92,80,61],g:[80,84,52],ga:.7,cl:1,ch:0,wet:.12,amp:8,holes:1.25,pond:9,far:'flat',ridge:'village',wood:'stumps',trees:.8,bags:1,rev:[['bags','wattle','bags'],['concrete','timber','bags']],sh:['bay','zig','angle']},
+ {k:'somme',n:'The Somme',t:'Rolling chalk downs, white spoil along every trench, and woods shot to splinters.',a:[66,54,40],b:[108,92,69],g:[84,84,52],ga:.8,cl:.4,ch:1.6,wet:-.03,amp:42,holes:1,pond:4,far:'rural',ridge:'village',wood:'stumps',trees:1,bags:.7,rev:[['wattle','timber','bags'],['plank','log','chalk']],sh:['bay','zig','wander','angle'],pop:1},
+ {k:'arras',n:'Arras',t:'The edge of a ruined city. Brick, cellars and broken streets behind both lines. French ground first, then British.',a:[62,50,41],b:[104,86,68],g:[78,78,52],ga:.35,cl:.4,ch:.8,wet:0,amp:20,holes:.9,pond:3,far:'flat',ridge:'city',wood:'stumps',trees:.35,ruins:13,bags:.8,rev:[['timber','bags','iron'],['concrete','plank','concrete']],sh:['bay','step','angle']},
+ {k:'loos',n:'Loos',t:'Coal country. Black soil, slag heaps and pit towers looking down on everything.',a:[45,42,40],b:[84,77,69],g:[72,74,52],ga:.35,cl:.2,ch:.7,wet:.02,amp:26,holes:.9,pond:4,far:'slag',ridge:'slag',wood:'stumps',trees:.4,ruins:7,bags:.7,rev:[['iron','timber','bags'],['plank','iron','concrete']],sh:['zig','step','bay']},
+ {k:'cambrai',n:'Cambrai',t:'Firm, open downland, hardly shelled. Tank country, facing the wide trenches of the Hindenburg Line.',a:[74,63,45],b:[114,99,72],g:[88,92,54],ga:1.6,cl:.3,ch:.7,wet:-.1,amp:34,holes:.35,pond:1,far:'rural',ridge:'village',wood:'copse',trees:.4,bush:46,bags:.4,wide:1,rev:[['earth','timber','bags'],['plank','concrete','log']],sh:['long','bay','step']},
+ {k:'vosges',n:'The Vosges',t:'Steep forest hills, the lines running up through the pines. The French held it for years, and American divisions learned the trade here.',a:[56,48,36],b:[96,83,61],g:[72,80,48],ga:1.1,cl:.2,ch:0,wet:-.02,amp:100,holes:.7,pond:2,far:'hills',ridge:'pines',wood:'pines',trees:.5,pines:58,rocks:46,bags:.4,rev:[['log','rock','log'],['log','concrete','rock']],sh:['wander','curve','zig']},
+ {k:'italy',n:'Asiago, Italy',t:'A high plateau under the Alps, trenches cut out of limestone. Italians held it against Austria-Hungary, with British and French divisions beside them in 1918.',a:[84,81,70],b:[142,138,121],g:[92,98,60],ga:1,cl:0,ch:1.5,wet:-.1,amp:94,holes:.55,pond:1,far:'alps',ridge:'pines',wood:'pines',trees:.25,pines:38,rocks:110,bags:.5,rev:[['rock','rock','bags'],['rock','concrete','rock']],sh:['curve','angle','wander']},
+ {k:'doiran',n:'Salonika front',t:'Bare, dry hills above Lake Doiran in Macedonia. An army of many nations faced the Bulgarians here, with some German units.',a:[104,84,56],b:[150,126,87],g:[126,117,68],ga:.9,cl:.7,ch:.5,wet:-.2,amp:88,holes:.45,pond:0,far:'dry',ridge:'dry',wood:'scrub',trees:.12,bush:90,rocks:80,bags:.7,rev:[['rock','earth','bags'],['rock','rock','earth']],sh:['curve','wander','step']},
+ {k:'east',n:'The Eastern Front',t:'Birch woods, marsh and wooden villages. Russia against Germany and Austria-Hungary.',a:[60,50,37],b:[100,86,62],g:[84,86,50],ga:1.1,cl:.2,ch:0,wet:.06,amp:20,holes:.55,pond:5,far:'forest',ridge:'wood',wood:'birch',trees:.35,birch:64,pines:16,bags:.4,rev:[['log','wattle','earth'],['log','timber','log']],sh:['wander','long','zig']}];
 const YEAR=['Spring','Summer','Autumn','Winter'],DIGS=['Fire bays','Zigzag','Winding','Stepped','Angled','Long and straight','Contour'],DIGK=['bay','zig','wander','step','angle','long','curve'];
 let LAND=LANDS[1],SEAS=1,COLD=0,EL=null,HILL=0;
-const HM=46,EX=10,EZ=15,EW=Math.ceil((WL+2*400)/EX)+2,EH=Math.ceil((ZD+120)/EZ)+2;
+const HM=108,EX=10,EZ=8,EW=Math.ceil((WL+2*400)/EX)+2,EH=Math.ceil((ZD+120)/EZ)+2;
 // height of the ground at a point. Asked for constantly, so it is a table
 function elev(x,z){if(!EL)return 0;let a=(x+400)/EX,b=(z+60)/EZ;a=a<0?0:a>EW-1.01?EW-1.01:a;b=b<0?0:b>EH-1.01?EH-1.01:b;const i=a|0,j=b|0,u=a-i,v=b-j,k=j*EW+i;return(EL[k]+(EL[k+1]-EL[k])*u)*(1-v)+(EL[k+EW]+(EL[k+EW+1]-EL[k+EW])*u)*v}
-function raise(){const A=LAND.amp,o=rnd(0,400),kind=one(['roll','roll','ridge','dale','crest','west']),sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};EL=new Float32Array(EW*EH);let lo5=1e9,hi=-1e9;
- for(let j=0;j<EH;j++)for(let i=0;i<EW;i++){const x=i*EX-400,z=j*EZ-60,u=x/WL,big=kind==='ridge'?sm((u-.15)/.8)*.9:kind==='west'?sm((.85-u)/.8)*.8:kind==='dale'?sm(Math.abs(u-.5)*2)*.9:kind==='crest'?(1-sm(Math.abs(u-.5)*2))*.7:0,h=vnz(x/340+o,z/330+o*.7)+.32*vnz(x/140+o*2,z/170+9)+big;EL[j*EW+i]=h;lo5=Math.min(lo5,h);hi=Math.max(hi,h)}
- let st=0;const k=A/(hi-lo5||1);for(let n=0;n<EL.length;n++){EL[n]=(EL[n]-lo5)*k;if(n>=EW)st=Math.max(st,Math.abs(EL[n]-EL[n-EW])/EZ)}
- // never so steep that one fold of it would hide the next
- const q=st>.42?.42/st:1;HILL=A*q;for(let j=0;j<EH;j++)for(let i=0;i<EW;i++)EL[j*EW+i]=EL[j*EW+i]*q+vnz(i*EX/52+o,j*EZ/60)*1.5}
+function raise(){const A=LAND.amp,o=rnd(0,400),steep=A>60,flat=A<12,sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},kind=one(['roll','ridge','dale','crest','west']);EL=new Float32Array(EW*EH);
+ // the lie of the country, broad and slow
+ const broad=(x,z)=>{const u=x/WL,big=kind==='ridge'?sm((u-.15)/.8):kind==='west'?sm((.85-u)/.8):kind==='dale'?sm(Math.abs(u-.5)*2):kind==='crest'?1-sm(Math.abs(u-.5)*2):.4;return vnz(x/330+o,z/420+o*.7)*.62+big*.38};
+ // hills standing up out of it, and banks where the slope breaks: steep toward you, easy behind, running roughly along the front and dying away in places
+ const hills=flat?[]:Array.from({length:steep?9:6},(_,n)=>({x:(n+rnd(.1,.9))/(steep?9:6)*(WL+300)-150,z:rnd(60,ZD-40),rx:rnd(95,175),rz:rnd(75,130),h:rnd(.55,1)*A*(steep?.42:.5)})),
+  banks=flat?[]:Array.from({length:steep?3:A>30?2:1},(_,n)=>({z:ZD*(steep?[.2,.47,.73][n]:A>30?[.33,.68][n]:.5)+R(50),h:rnd(.8,1.15)*A*(steep?.25:.26),w:steep?rnd(24,36):rnd(40,60),p:rnd(0,300)}));
+ let hi=0,lo5=1e9;for(let j=0;j<EH;j++)for(let i=0;i<EW;i++){const x=i*EX-400,z=j*EZ-60;let h=broad(x,z)*A*(flat?1:steep?.42:.55);for(const q of hills){const d=Math.hypot((x-q.x)/q.rx,(z-q.z)/q.rz);if(d<1){const k=1-d*d;h+=q.h*k*k}}
+   for(const b of banks){const c5=b.z+(vnz(x/230+b.p,3)-.5)*190+(vnz(x/58+b.p,9)-.5)*34,k=sm((vnz(x/210+b.p+50,7)-.2)*3);h+=b.h*(.25+.75*k)*sm((z-c5)/(b.w*(1.9-.9*k)))}EL[j*EW+i]=h}
+ // rain has been at it: nothing drops away from you so sharply that it hides what is behind, and nothing a tank cannot climb
+ for(let n=0;n<3;n++){for(let j=1;j<EH;j++)for(let i=0;i<EW;i++){const k=j*EW+i;EL[k]=Math.max(EL[k],EL[k-EW]-.42*EZ)}
+  for(let j=0;j<EH;j++){for(let i=1;i<EW;i++){const k=j*EW+i;EL[k]=Math.min(EL[k],EL[k-1]+.4*EX)}for(let i=EW-2;i>=0;i--){const k=j*EW+i;EL[k]=Math.min(EL[k],EL[k+1]+.4*EX)}}}
+ for(const h of EL){hi=Math.max(hi,h);lo5=Math.min(lo5,h)}const q=Math.min(1,(HM-6)/(hi-lo5));HILL=(hi-lo5)*q;for(let j=0;j<EH;j++)for(let i=0;i<EW;i++)EL[j*EW+i]=(EL[j*EW+i]-lo5)*q+vnz(i*EX/52+o,j*EZ/60)*1.5}
+// what stands at the end of a line of sight that meets the picture at height Y: walk to it down the slope
+const seek=(U,Y,z,n)=>{while(n--){const x=U-(z-ZD/2)*SK,e=elev(x,z),e2=elev(x-8*SK,z+8);z+=clamp((Y-e-z*ZK)/Math.max(.2,ZK+(e2-e)/8),-60,60)}return z};
 // six trenches, each side digging the way it did in that country
 function digIn(way){const L=LAND;for(let i=0;i<6;i++){const s=CENT[FAC[i<3?0:1]],n=i<3?i:5-i,sh=way?DIGK[way-1]:one(L.sh),D=LINE[i];D.rev=L.rev[s][n];D.shape=sh;D.w=[14,15.5,18][n]+(s&&L.wide?1.2:0)+R(.8);D.bags=clamp([.05,.4,1][n]*L.bags*(s?.8:1),0,1);D.spoil=[.9,.8,.6][n];D.deep=rnd(0,9);
   D.per={bay:rnd(48,70),zig:rnd(54,92),wander:rnd(36,54),step:rnd(58,96),angle:rnd(70,112),long:rnd(150,210),curve:rnd(250,360)}[sh];D.amp={bay:rnd(8,12),zig:rnd(10,14),wander:rnd(28,38),step:rnd(8,12),angle:rnd(10,14),long:rnd(10,14),curve:rnd(15,19)}[sh]}}
@@ -708,9 +717,11 @@ function soil(x,z){const P=LAND,n=vnz(x/90+7,z/70)+(vnz(x/23,z/19)-.5)*.6,f=(has
  if(!COLD){if(grass>.35&&f>.18){c2=mx(c2,mul(gr,1.34),.45);if(f>.296&&vnz(x/40,z/30)>.62){if(P.pop&&SEAS===1)c2=[128,38,28];else if(SEAS===0&&P.ga>.6)c2=[176,168,120];else if(SEAS===2)c2=[120,66,34]}}
   else if(f>.297)c2=mx(c2,[150,140,120],.55);else if(f<-.296)c2=mx(c2,[30,24,18],.6)}
  // lie of the land: a slope turned to the light, and one turned away
- const sx=(elev(x+8,z)-elev(x-8,z))/16,sz=(elev(x,z+9)-elev(x,z-9))/18,l=clamp(1+sx*2.7-sz*1.9,.56,1.42);
+ const sx=(elev(x+8,z)-elev(x-8,z))/16,sz=(elev(x,z+9)-elev(x,z-9))/18,l=clamp(1+sx*1.9-sz*(sz>0?.62:1.5),.46,1.5),st=Math.hypot(sx,sz*.8);
+ // where it is steep the turf has slipped and the bones show: ledges that follow the contour, and scree under them
+ if(st>.2&&LAND.amp>18){const e=elev(x,z),m=clamp((st-.2)*4,0,1)*clamp((vnz(x/21+e/9,z/19)-.42+Math.min(.5,st*.5))*3,0,1)*(LAND.amp>60?1:.6),led=vnz(e/2.6+vnz(x/26,z/30)*2.4,x/70),rk=P.k==='italy'?[150,145,131]:P.ch>1?[158,152,136]:mx(P.b,[122,114,100],.55);c2=mx(c2,mul(rk,led>.56?1.1:led<.36?.6:.86),m*(COLD?.5:.72));if(f>.25&&m>.3)c2=mul(rk,1.25)}
  if(COLD){ // thin in the churned middle, deep behind the lines, ribbed by the wind and blue in the hollows
-  const thin=front*.27+(P.k==='flanders'?.05:0),q=vnz(x/36+70,z/24)*.62+vnz(x/8,z/5)*.38,s=clamp((q-.16-thin)*5.5,0,1),rib=(vnz(x/17+z/40,z/2.6)-.5)*17,dk=vnz(x/70+3,z/50),v=168+dk*22+rib+f*20+k*.12;
+  const thin=front*.27+(P.k==='flanders'?.05:0),q=vnz(x/36+70,z/24)*.62+vnz(x/8,z/5)*.38,s=clamp((q-.16-thin-Math.max(0,st-.2)*1.1)*5.5,0,1),rib=(vnz(x/17+z/40,z/2.6)-.5)*17,dk=vnz(x/70+3,z/50),v=168+dk*22+rib+f*20+k*.12;
   c2=mx(mul(c2,.86),[v-7,v-1,v+8],s*.93);if(grass>.3&&f>.24)c2=mx(c2,[104,96,70],.65);return mul(c2,1+(l-1)*1.05)}
  return mul(c2,l)}
 // trees, rocks and rubbish that belong to the place
@@ -914,11 +925,11 @@ function cutPixel(x,d){ // the near face of the earth: turf edge, strata, roots 
  return mul([c2[0]+n*26+f*20,c2[1]+n*20+f*16,c2[2]+n*14+f*12],1-clamp((d-30)/40,0,.45))}
 function paint(u0,v0,w,h){u0=clamp(u0|0,0,ground.width);v0=clamp(v0|0,0,ground.height);w=Math.min(w|0,ground.width-u0);h=Math.min(h|0,ground.height-v0);if(w<1||h<1)return;
  // the ground is painted as it lies, hills and all: find what stands at the end of each line of sight
- const img=gx.createImageData(w,h),d=img.data,GT=GH+HM,top=GT*GR;let o=0;for(let v=v0;v<v0+h;v++){const Y=GT-v/GR;let z=Y/ZK;for(let u=u0;u<u0+w;u++,o+=4){let c2;const U=u/GR-MARG,x0=U+ZD/2*SK;
-   if(v<top){let x=U;for(let n=u===u0?6:3;n--;){x=U-(z-ZD/2)*SK;z=(Y-elev(x,z))/ZK}if(z>ZD)continue;if(z<0)c2=cutPixel(x0,Math.max(0,elev(x0,0)-Y));else{c2=topPixel(x,z);if(z>ZD-10)c2=mx(c2,COLD?[128,130,134]:[92,86,78],(z-ZD+10)/15)}}else c2=cutPixel(x0,elev(x0,0)-Y);
+ const img=gx.createImageData(w,h),d=img.data,GT=GH+HM,top=GT*GR;let o=0;for(let v=v0;v<v0+h;v++){const Y=GT-v/GR;let z=null;for(let u=u0;u<u0+w;u++,o+=4){let c2;const U=u/GR-MARG,x0=U+ZD/2*SK;
+   if(v<top){if(z===null){/* first one in the row: come at it from the near side */let a=-80,b=ZD+90;for(let n=0;n<11;n++){const m=(a+b)/2;if(m*ZK+elev(U-(m-ZD/2)*SK,m)<Y)a=m;else b=m}z=a}z=seek(U,Y,z,3);const x=U-(z-ZD/2)*SK;if(z>ZD)continue;if(z<0)c2=cutPixel(x0,Math.max(0,elev(x0,0)-Y));else{c2=topPixel(x,z);if(z>ZD-10)c2=mx(c2,COLD?[128,130,134]:[92,86,78],(z-ZD+10)/15)}}else c2=cutPixel(x0,elev(x0,0)-Y);
    d[o]=c2[0];d[o+1]=c2[1];d[o+2]=c2[2];d[o+3]=255}}gx.putImageData(img,u0,v0)}
 const gU=(x,z)=>(x+MARG+(z-ZD/2)*SK)*GR,gV=(x,z)=>(GH+HM-z*ZK-elev(x,z))*GR;
-function addCrater(x,z,r){addHole({x,z,r,wet:0,fr:1});paint(gU(x,z)-r*1.9*GR,gV(x,z)-r*1.25*GR,r*3.8*GR,r*2.5*GR)}
+function addCrater(x,z,r){addHole({x,z,r,wet:0,fr:1});paint(gU(x,z)-r*1.9*GR,gV(x,z)-r*2*GR,r*3.8*GR,r*4*GR)}
 // blood soaks into whatever is under it and stays
 function stain(x,z,r,a=.5,dark){const u=gU(x,z),v=gV(x,z);gx.fillStyle=`rgba(${dark?'30,4,3':'74,8,6'},${a})`;gx.beginPath();gx.ellipse(u+R(r),v+R(r*.3),r*GR*rnd(.7,1.2),r*GR*ZK*rnd(.45,.8),R(.5),0,7);gx.fill()}
 function splatter(x,z,dir,n){for(let i=0;i<n;i++){const d=Math.abs(R(30)),px=x+dir*d+R(8),pz=z+R(16);gx.fillStyle=`rgba(${rnd(52,86)|0},6,5,${rnd(.45,.85)})`;gx.fillRect(gU(px,pz),gV(px,pz),rnd(1,3.6)|0||1,rnd(1,2.4)|0||1)}}
@@ -1923,7 +1934,7 @@ function tankStep(dt){tshotStep(dt);burnerStep(dt);let near=0,nv=0,tp=0,tb=0,tl=
   t.v+=clamp(want-t.v,-dt*(want?5:9)*(t.lt?1.8:1),dt*4*(t.lt?1.9:1));if(Math.abs(t.v)<.05&&!want)t.v=0;t.x+=t.dir*t.v*dt;t.adv+=t.v*dt;
   // it rests on its feet: each presses on whatever is under it, and the weight finds its own level
   const z1=t.z-9,lay2=F.map(f=>lay(t.x+t.dir*(f[0]*Math.cos(t.p)-f[1]*Math.sin(t.p)),z1));
-  for(let k=0;k<n;k++){let ay=-144,ap=0;const s=Math.sin(t.p),c5=Math.cos(t.p);F.forEach((f,i)=>{const fy=t.y+f[0]*s+f[1]*c5,pen=Math.min(5,lay2[i]-fy);if(pen>0){const N=Math.max(0,95*pen-5.5*(t.vy+t.vp*f[0]*c5));ay+=N;ap+=N*(f[0]*c5-f[1]*s)/(t.lt?640:1050)}});t.vy+=ay*h;t.vp+=ap*h;t.vp*=1-1.1*h;t.y+=t.vy*h;t.p+=t.vp*h;if(Math.abs(t.p)>.5){t.p=Math.sign(t.p)*.5;t.vp*=-.1}}
+  for(let k=0;k<n;k++){let ay=-144,ap=0;const s=Math.sin(t.p),c5=Math.cos(t.p);F.forEach((f,i)=>{const fy=t.y+f[0]*s+f[1]*c5,pen=Math.min(5,lay2[i]-fy);if(pen>0){const N=Math.max(0,95*pen-5.5*(t.vy+t.vp*f[0]*c5));ay+=N;ap+=N*(f[0]*c5-f[1]*s)/(t.lt?640:1050)}});t.vy+=ay*h;t.vp+=ap*h;t.vp*=1-1.1*h;t.y+=t.vy*h;t.p+=t.vp*h;if(Math.abs(t.p)>.64){t.p=Math.sign(t.p)*.64;t.vp*=-.1}}
   if(t.y<-30){t.y=-30;t.vy=0}
   // slack in the track: each link dragged by its neighbours, thrown about by every jolt, dropping into what it crosses
   const L=RUN[t.g],sg=t.sag,sv=t.sv,N2=48;for(let i=0;i<N2;i++){const q=L.at(L.L*i/N2),top=q[2]<-.3?1:0,bot=q[2]>.8?1:0;let rest=top?2.1*Math.sin(clamp((q[0]+50)/100,0,1)*3.14*3)**2:0;if(bot){const p=tpt(t,q[0],-q[1]);rest=clamp(p.y-lay(p.x,z1),-.6,3.4)}
@@ -3065,7 +3076,7 @@ const manual=()=>{cam.ride=0};
 const clampCam=()=>{cam.tk=clamp(cam.tk,.42,3);const h=W/2/cam.tk*.7;const e=W/2/(cam.tk*1.5)-MARG+6;cam.tx=clamp(cam.tx,Math.min(Math.max(h-40,e),WL/2),Math.max(Math.min(WL-h+40,WL-e),WL/2))};
 const lookAt=x=>{manual();cam.tx=x;clampCam()};
 // frame the field with the country beyond showing over the top of it
-function horizon(){camSet();const hy=cam.gy-GH*YK*cam.s,bar=MM.y0?MM.y0+MM.h:cam.top+MM.h,want=bar+(H-bar-cam.bot)*(W>H?.26:.175);cam.pan=Math.max(0,cam.pan+want-hy);camSet()}
+function horizon(){camSet();const hy=cam.gy-(GH+HILL*.3)*YK*cam.s,bar=MM.y0?MM.y0+MM.h:cam.top+MM.h,want=bar+(H-bar-cam.bot)*(W>H?.26:.175);cam.pan=Math.max(0,cam.pan+want-hy);camSet()}
 const lookDepth=z=>{cam.pan=Math.max(0,cam.pan+(cam.top+(H-cam.top-cam.bot)*.55-proj(cam.x,0,z).y))};
 function choose(l){tankSel=null;picked=l;selected=l[0]||null}
 function toggle(q){choose(picked.includes(q)?picked.filter(o=>o!==q):[...picked,q])}
@@ -3769,7 +3780,7 @@ addEventListener('resize',()=>{layout();swipeCheck();if(state==='menu')reelFit()
 // the phone can settle its size and safe edges a moment after opening, without saying so
 let fitN=0,fitK='',fitT=[];function fitCheck(){if(++fitN%20)return;const c5=getComputedStyle(el('safe')),k=[innerWidth,IH(),c5.paddingTop,c5.paddingBottom,c5.paddingLeft,c5.paddingRight].join();if(k===fitK)return;const first=!fitK,now=performance.now();fitK=k;fitT=fitT.filter(t=>now-t<8000);if(fitT.length>4)return;fitT.push(now);if(fullH())scrollTo(0,0);layout();if(state==='menu')reelFit();if(!first&&state==='play'){clampCam();camSet()}}
 // a phone can hold on to an old copy of the page: ask what the newest build is, and if this is not it, load that one
-const BUILD='0ac76db5';async function newest(){if(FRAMED||!/^http/.test(location.protocol)||state!=='menu'||!el('bResume').hidden)return;try{const q=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!q.ok)return;const v=(await q.text()).trim();if(!/^[0-9a-f]{8}$/.test(v)||v===BUILD||location.search==='?v='+v)return;if(state!=='menu'||page!=='main'||!el('bResume').hidden)return;location.replace(location.pathname+'?v='+v)}catch(e){}}
+const BUILD='7c863b97';async function newest(){if(FRAMED||!/^http/.test(location.protocol)||state!=='menu'||!el('bResume').hidden)return;try{const q=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!q.ok)return;const v=(await q.text()).trim();if(!/^[0-9a-f]{8}$/.test(v)||v===BUILD||location.search==='?v='+v)return;if(state!=='menu'||page!=='main'||!el('bResume').hidden)return;location.replace(location.pathname+'?v='+v)}catch(e){}}
 newest();document.addEventListener('visibilitychange',()=>{if(!document.hidden)newest()});
 let last=0;let trips=0;requestAnimationFrame(function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;fitCheck();if(hold)return;try{if(state==='menu'){reelStep();sfxStep();ui();sceneDraw(dt);return}if(!paused&&state==='play')step(dt);else{ease2(dt);if(eng)engine(0,0,0)}ui();draw();tutDraw()}catch(e){/* one bad picture must never stop the game */g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';if(trips++<5)console.error(e);}});
 </script>
